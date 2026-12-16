@@ -392,6 +392,25 @@
   },
   "signing": {
     "signatureRequired": "Your signature is required",
+    "requestingSite": "Requesting site",
+    "unknown": "Not specified",
+    "network": "Wallet network",
+    "signedChain": "Signed chain ID",
+    "domainName": "Domain name in signed data",
+    "salt": "Domain salt",
+    "verifyingContract": "Verifying contract",
+    "permit": {
+      "title": "Approve token spending",
+      "limit": "Maximum allowance",
+      "baseUnits": "base units",
+      "unknownDecimals": "Token decimals unavailable. Check the amount in base units.",
+      "unlimited": "Unlimited spending",
+      "spender": "Spender",
+      "owner": "Token owner",
+      "tokenContract": "Token contract",
+      "deadline": "Deadline to submit this permit",
+      "timestamp": "Unix timestamp {{seconds}}"
+    },
     "dappSignatureRequest": "A dapp is requesting your signature",
     "message": "Message",
     "signed": "Signed",
@@ -435,6 +454,7 @@
       "newlyCreatedContract": "Newly created contract"
     },
     "signTypedData": {
+      "signPermit": "Sign permit",
       "confirmButtonLabel": "Confirm"
     },
     "callingFunction": "function"

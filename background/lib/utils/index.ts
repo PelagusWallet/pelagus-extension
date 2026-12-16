@@ -5,7 +5,6 @@ import {
   formatUnits,
   getAddress,
 } from "quais"
-import { normalizeHexAddress } from "../../utils/addresses"
 
 /**
  * Manually truncate number, try to cut as close to `decimalLength` as possible.
@@ -112,7 +111,7 @@ export function decodeJSON(input: string): unknown {
 }
 
 export function isProbablyEVMAddress(str: string): boolean {
-  return normalizeHexAddress(str).startsWith("0x") && str.length === 42
+  return /^0x[0-9a-fA-F]{40}$/.test(str)
 }
 
 export function truncateAddress(address: string): string {

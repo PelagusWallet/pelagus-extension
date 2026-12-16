@@ -111,10 +111,19 @@ export default class EnrichmentService extends BaseService<Events> {
   ): Promise<EnrichedSignTypedDataRequest> {
     let annotation: SignTypedDataAnnotation | undefined
 
-    const { typedData } = signTypedDataRequest
+    const { typedData, account } = signTypedDataRequest
     if (isEIP2612TypedData(typedData)) {
-      const correspondingAsset = undefined
-      annotation = await enrichEIP2612SignTypedDataRequest(
+      const { verifyingContract, chainId } = typedData.domain
+      const correspondingAsset =
+        verifyingContract &&
+        chainId != null &&
+        BigInt(chainId) === BigInt(account.network.chainID)
+          ? this.indexingService.getKnownSmartContractAsset(
+              account.network,
+              verifyingContract
+            )
+          : undefined
+      annotation = enrichEIP2612SignTypedDataRequest(
         typedData,
         correspondingAsset
       )

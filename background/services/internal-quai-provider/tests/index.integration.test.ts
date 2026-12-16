@@ -8,7 +8,7 @@ import {
 import { validateAddEthereumChainParameter } from "../../provider-bridge/utils"
 import { SignTypedDataRequest } from "../../../utils/signing"
 import { EIP712TypedData } from "../../../types"
-import { QuaiOrchardTestnet } from "../../../constants/networks/networks"
+import { QuaiMainnet } from "../../../constants/networks/networks"
 import { NetworkInterface } from "../../../constants/networks/networkTypes"
 
 const TEST_ADDRESS = "0x208e94d5661a73360d9387d3ca169e5c130090cd"
@@ -64,11 +64,16 @@ describe("Internal Quai Provider Service", () => {
     ).toBeTruthy()
   })
 
-  it.each(["", "_v1", "_v3", "_v4"])(
-    "should filter out fields not specified in 'types' of eth_signTypedData",
-    async (version) => {
-      const method = `eth_signTypedData${version}`
-      const origin = ""
+  it.each(
+    ["eth", "quai"].flatMap((prefix) =>
+      ["", "_v1", "_v3", "_v4"].map(
+        (suffix) => `${prefix}_signTypedData${suffix}`
+      )
+    )
+  )(
+    "%s carries the requesting origin and only the fields to be signed",
+    async (method) => {
+      const origin = "https://app.test"
 
       const types = {
         EIP712Domain: [
@@ -85,8 +90,8 @@ describe("Internal Quai Provider Service", () => {
       const domain = {
         name: "EIP-712 Test",
         version: "1",
-        chainId: "1",
-        verifyingContract: "0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+        chainId: "9",
+        verifyingContract: "0x0010000000000000000000000000000000000000",
       }
 
       const EIP712Object: EIP712TypedData = {
@@ -102,13 +107,14 @@ describe("Internal Quai Provider Service", () => {
       }
 
       const EIP712ObjectFiltered: SignTypedDataRequest = {
+        origin,
         account: {
           address: TEST_ADDRESS,
-          network: QuaiOrchardTestnet,
+          network: QuaiMainnet,
         },
         typedData: {
-          types,
-          domain,
+          types: { Request: types.Request },
+          domain: { ...domain, chainId: "0x9" },
           primaryType,
           message: { text: "This is correct" },
         },

@@ -10,10 +10,8 @@ import {
   rejectSendTransaction,
   sendTransaction,
 } from "@pelagus/pelagus-background/redux-slices/transaction-construction"
-import {
-  MessageSigningRequest,
-  SignTypedDataRequest,
-} from "@pelagus/pelagus-background/utils/signing"
+import { MessageSigningRequest } from "@pelagus/pelagus-background/utils/signing"
+import { EnrichedSignTypedDataRequest } from "@pelagus/pelagus-background/services/enrichment"
 import { AccountSigner } from "@pelagus/pelagus-background/services/signing"
 import { AddressOnNetwork } from "@pelagus/pelagus-background/accounts"
 import { AnyAction } from "redux"
@@ -36,6 +34,7 @@ export type ResolvedSignatureDetails = {
     | "signTransaction.confirmButtonLabel"
     // FIXME Move out of signTransaction once old flow is removed???
     | "signTransaction.signTypedData.confirmButtonLabel"
+    | "signTransaction.signTypedData.signPermit"
   signActionCreator: () => AnyAction
   rejectActionCreator: () => AnyAction
   redirectToActivityPage?: boolean
@@ -60,12 +59,14 @@ export function resolveDataSignatureDetails({
 export function resolveTypedDataSignatureDetails({
   request,
   accountSigner,
-}: SignOperation<SignTypedDataRequest>): ResolvedSignatureDetails {
+}: SignOperation<EnrichedSignTypedDataRequest>): ResolvedSignatureDetails {
   return {
     signer: accountSigner,
     signingAddress: request.account,
     signingActionLabelI18nKey:
-      "signTransaction.signTypedData.confirmButtonLabel",
+      request.annotation?.type === "EIP-2612"
+        ? "signTransaction.signTypedData.signPermit"
+        : "signTransaction.signTypedData.confirmButtonLabel",
     renderedSigningData: (
       <TypedDataSignatureDetails typedDataRequest={request} />
     ),

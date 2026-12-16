@@ -12,6 +12,7 @@ type SharedAddressProps = {
   elide: boolean
   nameResolverSystem?: NameResolverSystem
   alwaysShowAddress: boolean
+  showFullAddress?: boolean
 }
 
 export default function SharedAddress({
@@ -20,10 +21,12 @@ export default function SharedAddress({
   elide,
   nameResolverSystem,
   alwaysShowAddress,
+  showFullAddress = false,
 }: SharedAddressProps): ReactElement {
   const dispatch = useBackgroundDispatch()
 
-  const primaryText = name ?? truncateAddress(address)
+  const displayAddress = showFullAddress ? address : truncateAddress(address)
+  const primaryText = name ?? displayAddress
 
   const copyAddress = useCallback(() => {
     navigator.clipboard.writeText(address)
@@ -52,7 +55,7 @@ export default function SharedAddress({
         )}
       </p>
       {alwaysShowAddress && name !== undefined ? (
-        <p className="detail">{truncateAddress(address)}</p>
+        <p className="detail">{displayAddress}</p>
       ) : (
         <></>
       )}

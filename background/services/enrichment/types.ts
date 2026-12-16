@@ -91,16 +91,9 @@ export type EnrichedEIP1559TransactionSignatureRequest =
 
 export type EIP2612SignTypedDataAnnotation = {
   type: "EIP-2612"
-  source: string
-  displayFields: {
-    owner: string
-    tokenContract: string
-    spender: string
-    value: string
-    nonce: number
-    expiry: string
-    token?: string
-  }
+  token?: { amount: string; symbol: string }
+  unlimited: boolean
+  expiry?: string
 }
 
 export type SignTypedDataAnnotation = EIP2612SignTypedDataAnnotation

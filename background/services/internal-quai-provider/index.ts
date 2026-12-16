@@ -207,6 +207,7 @@ export default class InternalQuaiProviderService extends BaseService<Events> {
       case "eth_signTypedData_v3":
       case "eth_signTypedData_v4":
         return this.signTypedData({
+          origin,
           account: {
             address: params[0] as string,
             network: await this.getCurrentInternalNetwork(),

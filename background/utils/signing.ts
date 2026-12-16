@@ -22,6 +22,7 @@ export interface EIP4361Data {
 
 export type SignTypedDataRequest = {
   account: AddressOnNetwork
+  origin: string
   typedData: EIP712TypedData
 }
 
@@ -48,9 +49,10 @@ export type MessageSigningRequest<
 type EIP2612Message = {
   owner: HexString
   spender: HexString
-  nonce: number
-  value: number
-  deadline: number
+  // TypedDataEncoder.getPayload normalizes integers to decimal strings.
+  nonce: string
+  value: string
+  deadline: string
 }
 
 export type EIP2612TypedData = {

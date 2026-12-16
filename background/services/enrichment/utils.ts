@@ -1,9 +1,13 @@
-import dayjs from "dayjs"
+import { formatUnits } from "quais"
 import { EIP2612SignTypedDataAnnotation } from "./types"
 import { EIP712TypedData, HexString } from "../../types"
 import { EIP2612TypedData } from "../../utils/signing"
 import { ERC20TransferLog } from "../../lib/erc20"
-import { sameQuaiAddress } from "../../lib/utils"
+import {
+  isMaxUint256,
+  isProbablyEVMAddress,
+  sameQuaiAddress,
+} from "../../lib/utils"
 import { AddressOnNetwork } from "../../accounts"
 import { SmartContractFungibleAsset } from "../../assets"
 import {
@@ -11,53 +15,61 @@ import {
   QuaiTransactionDB,
 } from "../transactions/types"
 
+// A permit summary must account for every field in the signed struct, in order.
+const permitFields = [
+  ["owner", "address"],
+  ["spender", "address"],
+  ["value", "uint256"],
+  ["nonce", "uint256"],
+  ["deadline", "uint256"],
+]
+
 export function isEIP2612TypedData(
   typedData: EIP712TypedData
 ): typedData is EIP2612TypedData {
-  if (typeof typedData.message.spender === "string") {
-    if (
-      // Must be on main chain
-      typedData.primaryType === "Permit" &&
-      // Must have all expected fields
-      // @TODO use AJV validation
-      ["owner", "spender", "value", "nonce", "deadline"].every(
-        (key) => key in typedData.message
+  const { primaryType, types, message } = typedData
+  return (
+    primaryType === "Permit" &&
+    types.Permit?.length === permitFields.length &&
+    permitFields.every(([name, type], index) => {
+      const field = types.Permit[index]
+      const value = message[name]
+      return (
+        field.name === name &&
+        field.type === type &&
+        typeof value === "string" &&
+        (type === "address" ? isProbablyEVMAddress(value) : /^\d+$/.test(value))
       )
-    ) {
-      return true
-    }
-  }
-  return false
+    })
+  )
 }
 
-export async function enrichEIP2612SignTypedDataRequest(
-  typedData: EIP2612TypedData,
+export function enrichEIP2612SignTypedDataRequest(
+  { message }: EIP2612TypedData,
   asset: SmartContractFungibleAsset | undefined
-): Promise<EIP2612SignTypedDataAnnotation> {
-  const { message, domain } = typedData
-  const { value, owner, spender, nonce } = message
+): EIP2612SignTypedDataAnnotation {
+  const { value, deadline } = message
+  // quais.formatUnits supports at most 80 decimals. Keep the raw value visible
+  // even when cached token metadata is missing or unusable.
+  const token =
+    asset &&
+    Number.isInteger(asset.decimals) &&
+    asset.decimals >= 0 &&
+    asset.decimals <= 80
+      ? { amount: formatUnits(value, asset.decimals), symbol: asset.symbol }
+      : undefined
 
-  // If we have a corresponding asset - use known decimals to display a human-friendly
-  // amount e.g. 10 USDC.  Otherwise just display the value e.g. 10000000
-  const formattedValue = asset
-    ? `${Number(value) / 10 ** asset?.decimals} ${asset.symbol}`
-    : `${value}`
-
-  // We only need to add the token if we're not able to properly format the value above
-  const token = formattedValue === `${value}` ? domain.name : null
+  // Permit deadlines are uint256 seconds and may exceed the JS Date range.
+  const expiry =
+    BigInt(deadline) <= 8640000000000n
+      ? new Date(Number(deadline) * 1000).toISOString()
+      : undefined
 
   return {
     type: "EIP-2612",
-    source: spender,
-    displayFields: {
-      owner,
-      spender,
-      tokenContract: domain.verifyingContract || "unknown",
-      nonce,
-      value: formattedValue,
-      ...(token ? { token } : {}),
-      expiry: dayjs.unix(Number(message.deadline)).format("DD MMM YYYY"),
-    },
+    token,
+    unlimited: isMaxUint256(value),
+    expiry,
   }
 }
 
